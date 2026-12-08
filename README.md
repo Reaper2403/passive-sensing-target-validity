@@ -1,65 +1,49 @@
-# Passive sensing: target validity and behavioral forecasting
+# Can a phone tell if you're depressed?
 
-Compact research-project companion to the **16 September 2026** TU Hamburg report by
-Ashutosh Chatterjee. The [48-page report](report/main.pdf) is the scientific source
-of record. This repository provides its analysis code, privacy-safe aggregate
-evidence, figures, and a claim-to-result index. It is not the exploratory scratchpad.
+I tested this on [GLOBEM](https://physionet.org/content/globem/), a research dataset of phone and wearable data. At first it looked like yes. Then I added one simple comparison, and the phone data turned out to add nothing.
 
-## Result in 30 seconds
+**[Read the report](report/main.pdf)** (48 pages, research project at Hamburg University of Technology)
 
-- **RQ1, psychological label:** Passive history reached AUROC 0.691 for the released
-  depression-screening proxy, but prior same-user label rate reached 0.844. Adding
-  passive history did not produce a detectable increment (clustered difference
-  -0.003, 95% CI [-0.013, 0.007]). Within-person AUROC was 0.514.
-- **RQ2, behavior:** Tomorrow's directly observed behavior was forecastable across
-  16 targets (mean R2 0.272 with the full model), but recent same-channel history
-  already reached 0.244. The following-week mean R2 was 0.506 with the full model.
-- **RQ3, fingerprint:** The original scalar forecastability score mostly tracked
-  behavioral steadiness (correlation with own variability -0.912). A corrected
-  continuous history-benefit profile is a **post-hoc replication lead**, not a
-  validated psychological trait.
-- **RQ4, mechanism:** Extra cross-domain history and discrete routine clusters did
-  not clear the reported tests. The personalization analysis stopped at a data
-  feasibility gate before fitting an outcome model.
-- **Android pilot, separate n=1 study:** The first policy lost to keeping current
-  volume (MAE 17.69 versus 8.17). A later 110-session follow-up showed an observed
-  8% improvement for a conservative hybrid, but its day-clustered interval included
-  zero. This is exploratory, not GLOBEM transfer or deployment evidence.
+## What happened
 
-## Start here
+Scores go from 0.5 (guessing) to 1 (always right).
 
-1. Read [the report](report/main.pdf), especially the abstract, Chapter 5, and
-   Appendix C.
-2. Open the [claim-to-evidence map](report/CLAIM_SOURCE_MAP.md) to locate each
-   reported number in `results/`.
-3. Verify the frozen public evidence:
+| What the model could see | Score |
+|---|---:|
+| Phone data | 0.69 |
+| Only how often that person had screened positive before | **0.84** |
+| Both | 0.84 |
+
+On its own, 0.69 looks useful. But knowing someone's earlier answers did much better, and adding phone data on top didn't help (difference −0.003, 95% CI −0.013 to 0.007).
+
+I also checked whether phone data could tell one person's better weeks from their worse ones. It scored 0.51, about the same as flipping a coin, though there was little data per person to test that with.
+
+![Bar chart: phone data alone scores 0.691, earlier answers alone 0.844, both together 0.841](report/figures/validity_boundary_auroc.png)
+
+## What it could predict
+
+Phone data was better at predicting behaviour, like what someone's phone would record tomorrow. Even there, most of it came from what that person had been doing recently (R² of 0.24, against 0.27 for the full model).
+
+I also tried a small experiment on one Android phone. My first attempt did worse than doing nothing, and that's in the report too.
+
+## Check my numbers
+
+You don't need the original data for this:
 
 ```bash
 python3.12 -m venv .venv
 source .venv/bin/activate
-python -m pip install -r requirements-lock.txt
-python -m pip install -e .
+pip install -r requirements-lock.txt
+pip install -e .
 python scripts/reproduce_report.py verify
 ```
 
-The verify command needs **no GLOBEM data or TeX installation**. To regenerate
-figures and compile the PDF, install Tectonic and run
-`python scripts/reproduce_report.py build`. To recompute GLOBEM analyses from
-licensed data, see [REPRODUCIBILITY.md](REPRODUCIBILITY.md) and
-[DATA_ACCESS.md](DATA_ACCESS.md).
+The [claim map](report/CLAIM_SOURCE_MAP.md) links each number in the report to the file it came from. To rerun everything, you need your own [access to GLOBEM](DATA_ACCESS.md), then follow [these steps](REPRODUCIBILITY.md).
 
-## Small repository map
+## Limits
 
-| Path | Purpose |
-|---|---|
-| `report/` | Final PDF, LaTeX, figures, and claim map |
-| `experiments/` | Report-facing GLOBEM analysis runners |
-| `results/` | Frozen aggregate evidence; no row-level predictions |
-| `src/` | Shared loader and evaluation utilities |
-| `scripts/reproduce_report.py` | Three explicit modes: verify, build, full |
-| `tests/` | Smoke and release-boundary checks |
+- This is one dataset. Its depression label comes from short questionnaires that changed between years, and it isn't a medical diagnosis.
+- It doesn't show that phone data can never help, only that it didn't here.
+- The raw data isn't in this repo, because access to GLOBEM is controlled.
 
-Restricted GLOBEM files, participant identifiers, private Android logs, and
-session-level predictions are not included. The Android aggregate summaries can
-rebuild the figures, but the private raw-data analysis cannot be independently
-rerun from this public repository. This distinction is intentional.
+Code is [MIT](LICENSE).
